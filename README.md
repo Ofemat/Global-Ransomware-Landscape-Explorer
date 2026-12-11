@@ -14,6 +14,10 @@ where and how often organizations are being hit.
 - Bilingual labels (English/Spanish)
 - Cached data (refreshes every hour) so the app doesn't call the API on every interaction
 
+## Screenshots
+![Attacks by country](dashboard-country.png)
+![Attacks by sector](dashboard-sector.png)
+
 ## Data Source
 Data comes from the [ransomware.live](https://www.ransomware.live/) API:
 - `https://api.ransomware.live/v2/recentvictims`
