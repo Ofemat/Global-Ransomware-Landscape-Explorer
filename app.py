@@ -1,11 +1,10 @@
-
 import pandas as pd
 import plotly.express as px
-import pycountry
 import requests
 import streamlit as st
 
-# reminder to use python -m streamlit run c:/Users/alexf/Downloads/app.py 
+# python -m streamlit run app.py
+
 
 URLS = [
     "https://api.ransomware.live/v2/recentvictims",
@@ -21,6 +20,7 @@ COL = {
     "Victim": ["victim", "title", "name"],
     "Url": ["url", "link", "source_url", "article_url", "sources"],
     "Description": ["description", "summary", "details", "notes"],
+    "Date": ["attackdate", "date", "discovered", "published", "published_date"]
 }
 st.set_page_config(page_title="Global Ransomware Landscape Explorer", layout="wide")
 
@@ -58,6 +58,7 @@ df = df_raw.copy()
 
 #st.title("Global Ransomware Landscape Explorer")
 st.markdown("# Global Ransomware Landscape Explorer  \n  ##### (**Explorador del Panorama Global del Ransomware**)")
+st.caption(f"Data Source: {source_url}  \n  **Fuente de Datos:** {source_url}")
 st.sidebar.header("Filters")
 filtered = df
 
@@ -71,11 +72,15 @@ country = cols.get("Country")
 sector = cols.get("Sector")
 victim = cols.get("Victim")
 description = cols.get("Description")
+group = cols.get("Group")
+
 table = []
 
 
 if victim:
     table.append(victim)
+if group:
+    table.append(group)
 if country:
     table.append(country)
 if sector:
@@ -83,16 +88,17 @@ if sector:
 if description:
     table.append(description)
 
+
     
 bar_graph = (country is not None) and (victim is not None)
 vict_table = bar_graph and (sector is not None)
 
+sector_graph = (sector is not None) and (victim is not None)
 if country:
     countries = sorted(filtered[country].dropna().unique())
     sel = st.sidebar.multiselect("Location by Country (Locacion por Pais)", countries)
     if sel:
         filtered = filtered[filtered[country].isin(sel)]
-
 
 if sector:
     sectors = sorted(filtered[sector].dropna().unique())
@@ -100,16 +106,30 @@ if sector:
     if sel:
         filtered = filtered[filtered[sector].isin(sel)]
 
+if group:
+    group_counts = sorted(filtered[group].dropna().unique())
+    sel = st.sidebar.multiselect("Group (Grupo)", group_counts)
+    if sel:
+        filtered = filtered[filtered[group].isin(sel)]
+
 if country:
     country_counts = filtered[country].value_counts().reset_index()
     country_counts.columns = ["Country(Pais)", "Attacks(Ataques)"]
 
+if sector:
+    sector_counts = filtered[sector].value_counts().reset_index()
+    sector_counts.columns = ["Sector(Sector)", "Attacks(Ataques)"]
+    
+
+
 if victim:
     rename_columns = {
     victim: "Victim",
+    group: "Attacker",
     country: "Country",
     sector: "Sector",
     description: "Description"}
+
     victim_table = filtered[table].copy()
     victim_table = victim_table.rename(columns=rename_columns)
     victim_counts = filtered[victim].value_counts().reset_index()
@@ -124,17 +144,23 @@ if bar_graph:
         x="Country(Pais)",
         y="Attacks(Ataques)",
         title="Ransomware Attacks by Country",
-        text="Attacks(Ataques)"
-        
+        text="Attacks(Ataques)"       
     )
+    fig.update_traces(textposition="outside")
+    st.plotly_chart(fig, width='stretch')
+
+if sector_graph:
+    fig = px.bar(
+        sector_counts,
+        x="Sector(Sector)",
+        y="Attacks(Ataques)",
+        title="Ransomware Attacks by Sector",
+        text="Attacks(Ataques)"
+    )
+
     fig.update_traces(textposition="outside")
     st.plotly_chart(fig, width='stretch')
 
 if victim:
     st.subheader("Ransomware Attacks Table (Tabla de Ataques de Ransomware)")
     st.dataframe(victim_counts, width='stretch')
-
-
-
-
-
